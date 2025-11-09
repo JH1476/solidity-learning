@@ -1,6 +1,6 @@
 import hre from "hardhat";
 import { expect } from "chai";
-import { MyToken } from "../typechain-types";
+import { MyToken, tinyBankSol } from "../typechain-types";
 import { HardhatEthersSigner } from "@nomicfoundation/hardhat-ethers/signers";
 import { DECIMALS, MINTING_AMOUNT } from "./constant";
 
@@ -49,7 +49,7 @@ describe("My Token", () => {
       const mintingAgainAmount = hre.ethers.parseUnits("10000", DECIMALS);
       await expect(
         myTokenC.connect(hacker).mint(mintingAgainAmount, hacker.address)
-      ).to.be.revertedWith("You are not authorized to manage this token");
+      ).to.be.revertedWith("You are not authorized to manage this contract");
     });
   });
 
