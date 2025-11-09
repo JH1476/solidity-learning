@@ -6,20 +6,35 @@ import { HardhatEthersSigner } from "@nomicfoundation/hardhat-ethers/signers";
 
 describe("TinyBank", () => {
   let signers: HardhatEthersSigner[];
+  let owner: HardhatEthersSigner;
+  let managers: HardhatEthersSigner[];
   let myTokenC: MyToken;
   let tinyBankC: TinyBank;
   beforeEach(async () => {
     signers = await hre.ethers.getSigners();
-    myTokenC = await hre.ethers.deployContract("MyToken", [
+    owner = signers[0];
+    managers = [signers[1], signers[2], signers[3], signers[4], signers[5]];
+    const managerAddresses = managers.map((m) => m.address);
+    const managerCount = managerAddresses.length;
+
+    myTokenC = await hre.ethers.deployContract(
       "MyToken",
-      "MT",
-      DECIMALS,
-      MINTING_AMOUNT,
-    ]);
-    tinyBankC = await hre.ethers.deployContract("TinyBank", [
-      await myTokenC.getAddress(),
-    ]);
-    await myTokenC.setManager(tinyBankC.getAddress());
+      ["MyToken", "MT", DECIMALS, MINTING_AMOUNT],
+      { signer: owner }
+    );
+
+    tinyBankC = await hre.ethers.deployContract(
+      "TinyBank",
+      [
+        await myTokenC.getAddress(),
+        owner.address,
+        managerAddresses,
+        managerCount,
+      ],
+      { signer: owner }
+    );
+
+    await myTokenC.connect(owner).setManager(tinyBankC.getAddress());
   });
 
   describe("Initialized state check", () => {
@@ -75,13 +90,45 @@ describe("TinyBank", () => {
         hre.ethers.parseUnits((BLOCKS + MINTING_AMOUNT + 1n).toString())
       );
     });
+  });
 
-    it("Should revert when changing rewardPerBlock by hacker", async () => {
-      const hacker = signers[3];
-      const rewardToChange = hre.ethers.parseUnits("10000", DECIMALS);
+  describe("setRewardPerBlock Access Control (MultiManagedAccess)", () => {
+    let hacker: HardhatEthersSigner;
+    const rewardToChange = hre.ethers.parseUnits("10000", DECIMALS);
+
+    beforeEach(() => {
+      hacker = signers[6];
+    });
+
+    it("Should revert if a non-manager tries to confirm", async () => {
+      await expect(tinyBankC.connect(hacker).confirm()).to.be.revertedWith(
+        "You are not one of managers"
+      );
+    });
+
+    it("Should revert if not all managers have confirmed", async () => {
+      await tinyBankC.connect(managers[0]).confirm();
       await expect(
-        tinyBankC.connect(hacker).setRewardPerBlock(rewardToChange)
-      ).to.be.revertedWith("You are not authorized to manage this contract");
+        tinyBankC.connect(owner).setRewardPerBlock(rewardToChange)
+      ).to.be.revertedWith("Not all managers confirmed yet");
+    });
+
+    it("Should successfully change rewardPerBlock after all managers confirm", async () => {
+      for (const manager of managers) {
+        await tinyBankC.connect(manager).confirm();
+      }
+      await expect(tinyBankC.connect(owner).setRewardPerBlock(rewardToChange))
+        .to.not.be.reverted;
+    });
+
+    it("Should require re-confirmation after a successful change (reset check)", async () => {
+      for (const manager of managers) {
+        await tinyBankC.connect(manager).confirm();
+      }
+      await tinyBankC.connect(owner).setRewardPerBlock(rewardToChange);
+      await expect(
+        tinyBankC.connect(owner).setRewardPerBlock(rewardToChange)
+      ).to.be.revertedWith("Not all managers confirmed yet");
     });
   });
 });

@@ -22,7 +22,7 @@
 
 pragma solidity ^0.8.28;
 
-import "./ManagedAccess.sol";
+import "./MultiManagedAccess.sol";
 
 interface IMyToken {
     function transfer(uint256 amount, address to) external;
@@ -32,7 +32,7 @@ interface IMyToken {
     function mint(uint256 amount, address owner) external;
 }
 
-contract TinyBank is ManageAccess { 
+contract TinyBank is MultiManagedAccess { 
     event Staked(address from, uint256 amount);
     event Withdraw(uint256 amount, address to);
 
@@ -45,7 +45,7 @@ contract TinyBank is ManageAccess {
     mapping(address => uint256) public staked;
     uint256 public totalStaked;
     
-    constructor(IMyToken _stakingToken) ManageAccess(msg.sender, msg.sender) {
+    constructor(IMyToken _stakingToken, address _owner, address[] memory _managers, uint _manager_numbers) MultiManagedAccess (_owner, _managers, _manager_numbers) {
         stakingToken = _stakingToken;
         rewardPerBlock = defaultRewardPerBlock;
     }
@@ -61,7 +61,7 @@ contract TinyBank is ManageAccess {
         _; // caller's code
     }
 
-    function setRewardPerBlock(uint256 _amount) external onlyManager {
+    function setRewardPerBlock(uint256 _amount) external onlyAllConfirmed {
         rewardPerBlock = _amount;
     }
 
