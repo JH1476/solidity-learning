@@ -19,6 +19,7 @@ describe("TinyBank", () => {
     tinyBankC = await hre.ethers.deployContract("TinyBank", [
       await myTokenC.getAddress(),
     ]);
+    await myTokenC.setManager(tinyBankC.getAddress());
   });
 
   describe("Initialized state check", () => {
@@ -55,6 +56,7 @@ describe("TinyBank", () => {
       expect(await tinyBankC.staked(signer0.address)).equal(0);
     });
   });
+
   describe("reward", () => {
     it("should reward 1MT every block", async () => {
       const signer0 = signers[0];
