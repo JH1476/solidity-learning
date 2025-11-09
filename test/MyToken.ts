@@ -16,6 +16,7 @@ describe("My Token", () => {
       MINTING_AMOUNT,
     ]);
   });
+
   describe("Basic state value check", () => {
     it("should return name", async () => {
       expect(await myTokenC.name()).equal("MyToken");
@@ -32,12 +33,23 @@ describe("My Token", () => {
       );
     });
   });
+
+  // 1MT = 1*10**18
   describe("Mint", () => {
     it("should return 1MT balance for signer 0", async () => {
       const signer0 = signers[0];
       expect(await myTokenC.balanceOf(signer0)).equal(
         MINTING_AMOUNT * 10n ** DECIMALS
       );
+    });
+
+    // TDD: Test Driven Development
+    it("should return or revert when minting infinitly", async () => {
+      const hacker = signers[2];
+      const mintingAgainAmount = hre.ethers.parseUnits("10000", DECIMALS);
+      await expect(
+        myTokenC.connect(hacker).mint(mintingAgainAmount, hacker.address)
+      ).to.be.revertedWith("You are not authorized to manage this token");
     });
   });
 
