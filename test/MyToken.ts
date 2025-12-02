@@ -1,6 +1,6 @@
 import hre from "hardhat";
 import { expect } from "chai";
-import { MyToken, tinyBankSol } from "../typechain-types";
+import { MyToken } from "../typechain-types";
 import { HardhatEthersSigner } from "@nomicfoundation/hardhat-ethers/signers";
 import { DECIMALS, MINTING_AMOUNT } from "./constant";
 
@@ -24,7 +24,7 @@ describe("My Token", () => {
     it("should return symbol", async () => {
       expect(await myTokenC.symbol()).equal("MT");
     });
-    it("should return DECIMALS", async () => {
+    it("should return decimals", async () => {
       expect(await myTokenC.decimals()).equal(DECIMALS);
     });
     it("should return 100 totalSupply", async () => {
@@ -36,10 +36,12 @@ describe("My Token", () => {
 
   // 1MT = 1*10**18
   describe("Mint", () => {
-    it("should return 1MT balance for signer 0", async () => {
+    it("should return initial supply + 1MT balance for signer 0", async () => {
       const signer0 = signers[0];
-      expect(await myTokenC.balanceOf(signer0)).equal(
-        MINTING_AMOUNT * 10n ** DECIMALS
+      const oneMt = hre.ethers.parseUnits("1", DECIMALS);
+      await myTokenC.mint(oneMt, signer0.address);
+      expect(await myTokenC.balanceOf(signer0.address)).equal(
+        MINTING_AMOUNT * 10n ** DECIMALS + oneMt
       );
     });
 
